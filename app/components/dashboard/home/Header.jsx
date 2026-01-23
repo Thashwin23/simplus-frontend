@@ -4,6 +4,7 @@ import { Button, Popconfirm, Tooltip } from "antd";
 import { Logout, Profile, User } from "iconsax-react";
 import { handleLogout } from "@/app/helpers/logout";
 import { useRouter } from "next/navigation";
+import AddIncomeButton from "../common/AddIncomeButton";
 
 const DashboardHeader = () => {
   const { fullName, panNumber } = useDashboardContext();

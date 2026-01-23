@@ -37,58 +37,28 @@ const AddRecordDrawer = ({
     selectedType || "asset",
   );
 
-  // Tax Regime State
-  const [taxRegime, setTaxRegime] = useState("new");
+  // Term State: 'long' or 'short'
+  const [selectedTerm, setSelectedTerm] = useState("long");
 
-  // Watch form values to trigger calculations
+  // Watch form values
   const nameValue = Form.useWatch("name", form);
   const customNameValue = Form.useWatch("customName", form);
   const amountValue = Form.useWatch("value", form);
+  const xirrValue = Form.useWatch("xirr", form);
 
-  // Validation Logic
+  // ---------------------------------------------------------
+  // VALIDATION LOGIC
+  // ---------------------------------------------------------
+
+  const isInvestmentCategory =
+    selectedCategory === "asset" || selectedCategory === "monthly investment";
+
   const isNameValid = nameValue === "Others" ? !!customNameValue : !!nameValue;
 
-  const isFormValid =
-    selectedCategory === "asset"
-      ? isNameValid && !!amountValue && !!selectedCategory
-      : !!nameValue && !!amountValue && !!selectedCategory;
-
-  // ---------------------------------------------------------
-  // TAX & INFLATION CALCULATION LOGIC
-  // ---------------------------------------------------------
-  useEffect(() => {
-    // Only calculate for Assets
-    if (selectedCategory !== "asset") return;
-
-    const value = parseFloat(amountValue) || 0;
-    let calcTaxRate = 0;
-
-    // Inflation is constant 7% regardless of regime
-    const calcInflationRate = 7;
-
-    if (taxRegime === "new") {
-      // --- NEW REGIME TAX SLABS (FY 2025-26) ---
-      if (value <= 400000) calcTaxRate = 0;
-      else if (value <= 800000) calcTaxRate = 5;
-      else if (value <= 1200000) calcTaxRate = 10;
-      else if (value <= 1600000) calcTaxRate = 15;
-      else if (value <= 2000000) calcTaxRate = 20;
-      else if (value <= 2400000) calcTaxRate = 25;
-      else calcTaxRate = 30;
-    } else {
-      // --- OLD REGIME TAX SLABS ---
-      if (value <= 250000) calcTaxRate = 0;
-      else if (value <= 500000) calcTaxRate = 5;
-      else if (value <= 1000000) calcTaxRate = 20;
-      else calcTaxRate = 30;
-    }
-
-    // Set values (Tax varies by regime, Inflation is constant)
-    form.setFieldsValue({
-      taxation: calcTaxRate,
-      inflation: calcInflationRate,
-    });
-  }, [amountValue, taxRegime, selectedCategory, form]);
+  // Added requirement for XIRR on investment categories
+  const isFormValid = isInvestmentCategory
+    ? isNameValid && !!amountValue && !!selectedCategory && !!xirrValue
+    : !!nameValue && !!amountValue && !!selectedCategory;
 
   const handleAddRecord = async (values) => {
     setIsLoading(true);
@@ -100,15 +70,15 @@ const AddRecordDrawer = ({
       type: selectedCategory,
       name: finalName,
       value: values.value,
-      // Pass the specific Tax/Inflation/XIRR values
-      ...(selectedCategory === "asset" && {
+      // Investment specific fields
+      ...(isInvestmentCategory && {
         assetType: values.assetType,
-        taxRegime: taxRegime,
-        taxation: values.taxation,
-        inflation: values.inflation,
-        xirr: values.xirr, // Added XIRR to payload
+        term: selectedTerm, // 'long' or 'short'
+        inflation: 7, // Hardcoded as requested
+        xirr: values.xirr,
       }),
     };
+    console.log(payload, "ppp");
 
     try {
       await clientApi.post("/financial-profile/items", payload);
@@ -124,7 +94,7 @@ const AddRecordDrawer = ({
   const handleClose = () => {
     form.resetFields();
     setSelectedCategory("asset");
-    setTaxRegime("new");
+    setSelectedTerm("long");
     onClose();
   };
 
@@ -132,6 +102,10 @@ const AddRecordDrawer = ({
     if (open) {
       form.setFieldsValue({ category: selectedType || "asset" });
       setSelectedCategory(selectedType || "asset");
+      // Reset term to default when opening
+      if (selectedType === "asset" || selectedType === "monthly investment") {
+        setSelectedTerm("long");
+      }
     }
   }, [open, selectedType, form]);
 
@@ -175,7 +149,7 @@ const AddRecordDrawer = ({
           />
         </Form.Item>
 
-        {selectedCategory === "asset" ? (
+        {isInvestmentCategory ? (
           <Form.Item
             label={<span className="text-[#707175] font-medium">Name</span>}
             name="name"
@@ -185,7 +159,11 @@ const AddRecordDrawer = ({
           >
             <AutoComplete
               size="large"
-              placeholder="Select or type Asset Name"
+              placeholder={
+                selectedCategory === "asset"
+                  ? "Select or type Asset Name"
+                  : "Select or type Investment Name"
+              }
               allowClear
               className="rounded-lg! h-12! [&>.ant-select-selector]:rounded-lg! [&>.ant-select-selector]:h-12! [&>.ant-select-selector]:items-center"
               filterOption={(inputValue, option) =>
@@ -236,112 +214,63 @@ const AddRecordDrawer = ({
           />
         </Form.Item>
 
-        {/* --------------------------------------------------------- */}
-        {/* ASSET SPECIFIC: TAX, INFLATION & XIRR                     */}
-        {/* --------------------------------------------------------- */}
-        {selectedCategory === "asset" && (
+        {/* XIRR INPUT */}
+        {isInvestmentCategory && (
+          <Form.Item
+            label={<span className="text-[#707175] font-medium">XIRR (%)</span>}
+            name="xirr"
+            rules={[{ required: true, message: "Please enter XIRR" }]}
+          >
+            <InputNumber
+              type="number"
+              size="large"
+              placeholder="e.g. 12"
+              style={{ width: "100%" }}
+              className="rounded-lg! h-12!"
+              suffix="%"
+            />
+          </Form.Item>
+        )}
+
+        {/* TERM SECTION */}
+        {isInvestmentCategory && (
           <div className="animate-fade-in space-y-4">
             <div className="pt-2 border-t border-gray-100">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-[#32323E] font-semibold text-base">
-                  Asset Details
+                  Investment Term
                 </h3>
               </div>
 
-              {/* Tax Regime Toggle */}
+              {/* Term Toggle */}
               <div className="mb-4">
                 <span className="text-[#707175] font-medium block mb-2">
-                  Select Tax Regime
+                  Select Term
                 </span>
                 <div className="bg-gray-100 p-1 rounded-xl flex gap-1 h-12">
                   <button
                     type="button"
-                    onClick={() => setTaxRegime("old")}
+                    onClick={() => setSelectedTerm("long")}
                     className={`flex-1 rounded-lg text-sm font-medium transition-all duration-200 ${
-                      taxRegime === "old"
+                      selectedTerm === "long"
                         ? "bg-[#1e293b] text-white shadow-sm"
                         : "text-gray-500 hover:bg-gray-200"
                     }`}
                   >
-                    Old Regime
+                    Long Term
                   </button>
                   <button
                     type="button"
-                    onClick={() => setTaxRegime("new")}
+                    onClick={() => setSelectedTerm("short")}
                     className={`flex-1 rounded-lg text-sm font-medium transition-all duration-200 ${
-                      taxRegime === "new"
+                      selectedTerm === "short"
                         ? "bg-[#1e293b] text-white shadow-sm"
                         : "text-gray-500 hover:bg-gray-200"
                     }`}
                   >
-                    New Regime
+                    Short Term
                   </button>
                 </div>
-                <p className="text-xs text-gray-400 mt-2 ml-1">
-                  {taxRegime === "new"
-                    ? "Based on FY 25-26: 0-4L (Nil), 4-8L (5%)..."
-                    : "Based on Old Slabs: 0-2.5L (Nil), 2.5-5L (5%)..."}
-                </p>
-              </div>
-
-              {/* DYNAMIC INPUTS: TAXATION, INFLATION, XIRR */}
-              <div className="grid grid-cols-2 gap-4">
-                <Form.Item
-                  label={
-                    <span className="text-[#707175] font-medium">
-                      Tax Rate (%)
-                    </span>
-                  }
-                  name="taxation"
-                  rules={[{ required: true, message: "Required" }]}
-                >
-                  <InputNumber
-                    size="large"
-                    readOnly
-                    placeholder="0"
-                    style={{ width: "100%" }}
-                    className="rounded-lg! h-12!"
-                    suffix="%"
-                  />
-                </Form.Item>
-
-                <Form.Item
-                  label={
-                    <span className="text-[#707175] font-medium">
-                      Inflation (%)
-                    </span>
-                  }
-                  name="inflation"
-                  rules={[{ required: true, message: "Required" }]}
-                >
-                  <InputNumber
-                    size="large"
-                    readOnly
-                    placeholder="7"
-                    style={{ width: "100%" }}
-                    className="rounded-lg! h-12!"
-                    suffix="%"
-                  />
-                </Form.Item>
-
-                {/* New XIRR Input */}
-                <Form.Item
-                  label={
-                    <span className="text-[#707175] font-medium">XIRR (%)</span>
-                  }
-                  name="xirr"
-                  className="col-span-2" // Spans full width of the grid
-                  rules={[{ required: true, message: "Please enter XIRR" }]}
-                >
-                  <InputNumber
-                    type="number"
-                    size="large"
-                    placeholder="e.g. 12"
-                    style={{ width: "100%" }}
-                    className="rounded-lg! h-12!"
-                    suffix="%"
-                  />
-                </Form.Item>
               </div>
             </div>
           </div>

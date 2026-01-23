@@ -296,40 +296,58 @@ const NetworthCalculator = () => {
       {/* --- Sticky/Static Header --- */}
       <div
         className={`
-    w-full z-30 transition-colors
-    ${isSticky ? "sticky top-0 bg-white shadow-sm" : "bg-transparent"} 
-  `}
+          w-full z-30 transition-colors
+          ${isSticky ? "sticky top-0 bg-white shadow-sm" : "bg-transparent"} 
+        `}
       >
         <div
           className={`
-      ${isDesktop ? "mx-auto pr-6 pl-6" : "mx-auto px-6"}
-      max-w-6xl mx-auto pt-5 pb-4  flex items-center justify-between
-    `}
+            relative flex items-center justify-between
+            ${isDesktop ? "mx-auto pr-6 pl-6" : "mx-auto px-6"}
+            max-w-6xl mx-auto pt-5 pb-4 
+          `}
         >
-          {/* LEFT ICON */}
-          <Button
-            type="primary"
-            icon={<ArrowLeft size={28} color="black" className="mt-1!" />}
-            onClick={() => router.back()}
-            className="bg-white! rounded-xl! w-9! h-9!"
-          />
-          {/* TITLE (same behavior for both mobile + desktop) */}
-          <h1
-            className={`
-      text-base font-bold transition-opacity
-      ${isSticky ? "opacity-100 text-black" : "opacity-0"}
-    `}
-          >
-            {dynamicCardContent.label}
-          </h1>
-          {/* RIGHT ICON */}
-          {hasData && (
+          {/* LEFT ICON (Wrapped in z-10 to stay clickable) */}
+          <div className="z-10 shrink-0">
             <Button
               type="primary"
-              icon={<img src="/assets/download.svg" className="w-7 h-7" />}
+              icon={<ArrowLeft size={28} color="black" className="mt-1!" />}
+              onClick={() => router.back()}
               className="bg-white! rounded-xl! w-9! h-9!"
             />
-          )}
+          </div>
+
+          {/* TITLE (Absolutely Centered) */}
+          {/* absolute left-1/2 -translate-x-1/2 puts it in the TRUE center */}
+          <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+            <h1
+              className={`
+                text-base font-bold transition-opacity whitespace-nowrap
+                ${isSticky ? "opacity-100 text-black" : "opacity-0"}
+              `}
+            >
+              {dynamicCardContent.label}
+            </h1>
+          </div>
+
+          {/* RIGHT ICONS (Wrapped in z-10 to stay clickable) */}
+          <div className="z-10 flex items-center gap-3 flex-shrink-0">
+            {/* Note: Ensure AddIncomeButton handles mobile responsiveness internally (e.g., hiding text on small screens) */}
+            <AddIncomeButton />
+            {hasData && (
+              <Button
+                type="primary"
+                icon={
+                  <img
+                    src="/assets/download.svg"
+                    className="w-7 h-7"
+                    alt="Download"
+                  />
+                }
+                className="bg-white! rounded-xl! w-9! h-9! flex items-center justify-center"
+              />
+            )}
+          </div>
         </div>
       </div>
 
@@ -479,6 +497,8 @@ const NetworthCalculator = () => {
                     dataSource={filteredValues}
                     pagination={false}
                     rowKey="_id"
+                    // [GEMINI] Added scroll prop here
+                    scroll={{ x: "max-content" }}
                     rowClassName={(record, index) =>
                       index % 2 === 0 ? "bg-white" : "bg-gray-50"
                     }
