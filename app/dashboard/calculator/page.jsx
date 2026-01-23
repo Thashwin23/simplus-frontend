@@ -12,6 +12,7 @@ import GlobalTabs from "@/app/components/dashboard/calculator/TabOptions";
 import formatCurrency from "@/app/utils/calculator-page/formatCurrency";
 import { getDynamicCardContent } from "@/app/utils/calculator-page/getDynamicCardContent";
 import { prepareProfileData } from "@/app/utils/calculator-page/prepareProfileData";
+import AddIncomeButton from "@/app/components/dashboard/common/AddIncomeButton";
 
 const formatValue = (value, type) => {
   const number = Number(value || 0);
