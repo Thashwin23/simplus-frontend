@@ -118,7 +118,7 @@ const NetworthCalculator = () => {
 
   // Memoized values to calculate counts and filtered list
   const { filteredValues, counts, hasData } = useMemo(() => {
-    const values = profileData?.finProfileValues || [];
+    const values = profileData?._doc?.finProfileValues || [];
     const counts = {
       asset: 0,
       liability: 0,
@@ -569,6 +569,7 @@ const NetworthCalculator = () => {
         placement={isDesktop ? "right" : "bottom"}
         isDesktop={isDesktop}
         selectedType={selectedType}
+        financialData={profileData}
         fetchFinancialData={fetchFinancialData}
       />
       <EditRecordDrawer

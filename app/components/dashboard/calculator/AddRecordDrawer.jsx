@@ -30,6 +30,7 @@ const AddRecordDrawer = ({
   isDesktop,
   fetchFinancialData,
   selectedType,
+  financialData, // Receive financialData to access default tax
 }) => {
   const [form] = Form.useForm();
   const [isLoading, setIsLoading] = useState(false);
@@ -55,7 +56,6 @@ const AddRecordDrawer = ({
 
   const isNameValid = nameValue === "Others" ? !!customNameValue : !!nameValue;
 
-  // Added requirement for XIRR on investment categories
   const isFormValid = isInvestmentCategory
     ? isNameValid && !!amountValue && !!selectedCategory && !!xirrValue
     : !!nameValue && !!amountValue && !!selectedCategory;
@@ -66,6 +66,24 @@ const AddRecordDrawer = ({
     const finalName =
       values.name === "Others" ? values.customName : values.name;
 
+    // --- TAX CALCULATION LOGIC ---
+    let calculatedTax = 0;
+
+    if (isInvestmentCategory) {
+      const lowerName = finalName?.toLowerCase() || "";
+
+      // 1. If Mutual Funds or Stocks -> Fixed 12.5%
+      if (lowerName.includes("mutual fund") || lowerName.includes("stock")) {
+        calculatedTax = 12.5;
+      }
+      // 2. Otherwise -> Use user's default tax slab from financialData
+      else {
+        // Access tax from financialData (adjust 'taxSlab' key if your backend uses a different name)
+        // Default to 0 if data isn't available yet
+        calculatedTax = financialData?.taxSlab || financialData?.taxation || 0;
+      }
+    }
+
     const payload = {
       type: selectedCategory,
       name: finalName,
@@ -75,10 +93,12 @@ const AddRecordDrawer = ({
         assetType: values.assetType,
         term: selectedTerm, // 'long' or 'short'
         inflation: 7, // Hardcoded as requested
+        taxation: calculatedTax, // Calculated based on Name vs Profile
         xirr: values.xirr,
       }),
     };
-    console.log(payload, "ppp");
+
+    console.log("Payload:", payload); // Debugging
 
     try {
       await clientApi.post("/financial-profile/items", payload);
@@ -192,6 +212,23 @@ const AddRecordDrawer = ({
             <Input
               size="large"
               placeholder="e.g., House Rent, Groceries"
+              className="rounded-lg! h-12!"
+            />
+          </Form.Item>
+        )}
+
+        {/* Custom Name Input if 'Others' is selected */}
+        {nameValue === "Others" && (
+          <Form.Item
+            label={
+              <span className="text-[#707175] font-medium">Specify Name</span>
+            }
+            name="customName"
+            rules={[{ required: true, message: "Please specify the name" }]}
+          >
+            <Input
+              size="large"
+              placeholder="e.g., Crypto, Bonds"
               className="rounded-lg! h-12!"
             />
           </Form.Item>
