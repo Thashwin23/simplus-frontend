@@ -13,6 +13,7 @@ import formatCurrency from "@/app/utils/calculator-page/formatCurrency";
 import { getDynamicCardContent } from "@/app/utils/calculator-page/getDynamicCardContent";
 import { prepareProfileData } from "@/app/utils/calculator-page/prepareProfileData";
 import AddIncomeButton from "@/app/components/dashboard/common/AddIncomeButton";
+import { useDashboardContext } from "@/app/context/context";
 
 const formatValue = (value, type) => {
   const number = Number(value || 0);
@@ -32,6 +33,7 @@ const formatValue = (value, type) => {
 };
 
 const NetworthCalculator = () => {
+  const { tax, setTax } = useDashboardContext();
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlQueryType = searchParams.get("type"); // [GEMINI] Get the type from the URL
@@ -45,7 +47,6 @@ const NetworthCalculator = () => {
   const [isSticky, setIsSticky] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
 
-  const [tax, setTax] = useState(0);
   //   const [filteredValues, setFilteredValues] = useState([]);
   // const [totalValue, setTotalValue] = useState(0);
 
@@ -337,7 +338,7 @@ const NetworthCalculator = () => {
           {/* RIGHT ICONS (Wrapped in z-10 to stay clickable) */}
           <div className="z-10 flex items-center gap-3 flex-shrink-0">
             {/* Note: Ensure AddIncomeButton handles mobile responsiveness internally (e.g., hiding text on small screens) */}
-            <AddIncomeButton />
+            {/* <AddIncomeButton /> */}
             {hasData && (
               <Button
                 type="primary"
