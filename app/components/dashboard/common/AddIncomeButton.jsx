@@ -3,15 +3,17 @@ import { useState } from "react";
 import { Button } from "antd";
 import { Add } from "iconsax-react";
 import AddIncomeModal from "./AddIncomeModal";
+import { useDashboardContext } from "@/app/context/context";
 
 // Added 'financialData' to props to access the data object
-export default function AddIncomeButton({ fetchFinancialData, financialData }) {
+export default function AddIncomeButton({ fetchFinancialData }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { tax, setTax } = useDashboardContext();
 
   // Check 'isGiven' inside the financialData object
   // using ?. to safely access it in case financialData is not yet loaded
-  if (financialData?.isGiven) {
-    return null;
+  if (tax !== null && tax !== undefined) {
+    // return null; // tax exists → don't show button
   }
 
   return (

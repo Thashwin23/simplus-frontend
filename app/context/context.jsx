@@ -6,6 +6,7 @@ const DashboardContext = createContext();
 export const DashboardProvider = ({ children }) => {
   const [fullName, setFullName] = useState("");
   const [panNumber, setPanNumber] = useState("");
+  const [tax, setTax] = useState("");
 
   useEffect(() => {
     const savedName = localStorage.getItem("full_name");
@@ -19,6 +20,8 @@ export const DashboardProvider = ({ children }) => {
     <DashboardContext.Provider
       value={{
         fullName,
+        tax,
+        setTax,
         panNumber,
         setFullName,
         setPanNumber,

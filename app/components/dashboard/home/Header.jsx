@@ -34,7 +34,8 @@ const DashboardHeader = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 mt-10">
+        <div className="flex items-center gap-5 mt-10">
+          <AddIncomeButton />
           <Popconfirm
             title="Logout"
             description="Are you sure you want to logout?"
