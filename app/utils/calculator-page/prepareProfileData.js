@@ -1,7 +1,7 @@
 export const prepareProfileData = (profileData) => {
-  if (!profileData || !profileData._doc.finProfileValues) return profileData;
+  if (!profileData || !profileData.finProfileValues) return profileData;
 
-  const values = profileData._doc.finProfileValues;
+  const values = profileData.finProfileValues;
 
   // 1. Total Monthly Investment
   const totalMonthlyInvestment = values

@@ -30,7 +30,7 @@ const AddRecordDrawer = ({
   isDesktop,
   fetchFinancialData,
   selectedType,
-  financialData, // Receive financialData to access default tax
+  tax, // Required to access tax_regime
 }) => {
   const [form] = Form.useForm();
   const [isLoading, setIsLoading] = useState(false);
@@ -67,20 +67,20 @@ const AddRecordDrawer = ({
       values.name === "Others" ? values.customName : values.name;
 
     // --- TAX CALCULATION LOGIC ---
-    let calculatedTax = 0;
+    let calculatedTaxation = null;
 
     if (isInvestmentCategory) {
       const lowerName = finalName?.toLowerCase() || "";
 
-      // 1. If Mutual Funds or Stocks -> Fixed 12.5%
-      if (lowerName.includes("mutual fund") || lowerName.includes("stock")) {
-        calculatedTax = 12.5;
+      // 1. Mutual Funds & Gold -> Fixed 12.5%
+      if (lowerName.includes("mutual fund") || lowerName.includes("gold")) {
+        calculatedTaxation = 12.5;
       }
-      // 2. Otherwise -> Use user's default tax slab from financialData
+      // 2. Stocks & Everything else -> Use tax_regime from backend data
       else {
-        // Access tax from financialData (adjust 'taxSlab' key if your backend uses a different name)
-        // Default to 0 if data isn't available yet
-        calculatedTax = financialData?.taxSlab || financialData?.taxation || 0;
+        // Access tax_regime from the prop (e.g., "new" or "old")
+        // Default to "new" if undefined
+        calculatedTaxation = tax;
       }
     }
 
@@ -92,13 +92,13 @@ const AddRecordDrawer = ({
       ...(isInvestmentCategory && {
         assetType: values.assetType,
         term: selectedTerm, // 'long' or 'short'
-        inflation: 7, // Hardcoded as requested
-        taxation: calculatedTax, // Calculated based on Name vs Profile
+        inflation: 7, // Hardcoded constant
+        taxation: calculatedTaxation, // 12.5 (Number) OR "new"/"old" (String)
         xirr: values.xirr,
       }),
     };
 
-    console.log("Payload:", payload); // Debugging
+    console.log("Payload:", payload);
 
     try {
       await clientApi.post("/financial-profile/items", payload);
@@ -122,7 +122,6 @@ const AddRecordDrawer = ({
     if (open) {
       form.setFieldsValue({ category: selectedType || "asset" });
       setSelectedCategory(selectedType || "asset");
-      // Reset term to default when opening
       if (selectedType === "asset" || selectedType === "monthly investment") {
         setSelectedTerm("long");
       }
@@ -269,7 +268,7 @@ const AddRecordDrawer = ({
           </Form.Item>
         )}
 
-        {/* TERM SECTION */}
+        {/* TERM SECTION (Appears for Investments/Assets) */}
         {isInvestmentCategory && (
           <div className="animate-fade-in space-y-4">
             <div className="pt-2 border-t border-gray-100">

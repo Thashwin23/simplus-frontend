@@ -44,6 +44,8 @@ const NetworthCalculator = () => {
   const [ListId, setListId] = useState("");
   const [isSticky, setIsSticky] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
+
+  const [tax, setTax] = useState(0);
   //   const [filteredValues, setFilteredValues] = useState([]);
   // const [totalValue, setTotalValue] = useState(0);
 
@@ -58,7 +60,8 @@ const NetworthCalculator = () => {
 
     try {
       const response = await clientApi.get("/financial-profile");
-      const enrichedProfile = prepareProfileData(response.data);
+      setTax(response?.data?.applicable_tax_rate);
+      const enrichedProfile = prepareProfileData(response?.data?.profile);
 
       setProfileData(enrichedProfile);
     } catch (error) {
@@ -118,7 +121,7 @@ const NetworthCalculator = () => {
 
   // Memoized values to calculate counts and filtered list
   const { filteredValues, counts, hasData } = useMemo(() => {
-    const values = profileData?._doc?.finProfileValues || [];
+    const values = profileData?.finProfileValues || [];
     const counts = {
       asset: 0,
       liability: 0,
@@ -570,6 +573,7 @@ const NetworthCalculator = () => {
         isDesktop={isDesktop}
         selectedType={selectedType}
         financialData={profileData}
+        tax={tax}
         fetchFinancialData={fetchFinancialData}
       />
       <EditRecordDrawer
