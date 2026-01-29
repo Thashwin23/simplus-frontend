@@ -30,6 +30,7 @@ const AddRecordDrawer = ({
   isDesktop,
   fetchFinancialData,
   selectedType,
+  tax, // Required to access tax_regime
 }) => {
   const [form] = Form.useForm();
   const [isLoading, setIsLoading] = useState(false);
@@ -55,7 +56,6 @@ const AddRecordDrawer = ({
 
   const isNameValid = nameValue === "Others" ? !!customNameValue : !!nameValue;
 
-  // Added requirement for XIRR on investment categories
   const isFormValid = isInvestmentCategory
     ? isNameValid && !!amountValue && !!selectedCategory && !!xirrValue
     : !!nameValue && !!amountValue && !!selectedCategory;
@@ -66,6 +66,24 @@ const AddRecordDrawer = ({
     const finalName =
       values.name === "Others" ? values.customName : values.name;
 
+    // --- TAX CALCULATION LOGIC ---
+    let calculatedTaxation = null;
+
+    if (isInvestmentCategory) {
+      const lowerName = finalName?.toLowerCase() || "";
+
+      // 1. Mutual Funds & Gold -> Fixed 12.5%
+      if (lowerName.includes("mutual fund") || lowerName.includes("gold")) {
+        calculatedTaxation = 12.5;
+      }
+      // 2. Stocks & Everything else -> Use tax_regime from backend data
+      else {
+        // Access tax_regime from the prop (e.g., "new" or "old")
+        // Default to "new" if undefined
+        calculatedTaxation = tax;
+      }
+    }
+
     const payload = {
       type: selectedCategory,
       name: finalName,
@@ -74,11 +92,13 @@ const AddRecordDrawer = ({
       ...(isInvestmentCategory && {
         assetType: values.assetType,
         term: selectedTerm, // 'long' or 'short'
-        inflation: 7, // Hardcoded as requested
+        inflation: 7, // Hardcoded constant
+        taxation: calculatedTaxation, // 12.5 (Number) OR "new"/"old" (String)
         xirr: values.xirr,
       }),
     };
-    console.log(payload, "ppp");
+
+    console.log("Payload:", payload);
 
     try {
       await clientApi.post("/financial-profile/items", payload);
@@ -102,7 +122,6 @@ const AddRecordDrawer = ({
     if (open) {
       form.setFieldsValue({ category: selectedType || "asset" });
       setSelectedCategory(selectedType || "asset");
-      // Reset term to default when opening
       if (selectedType === "asset" || selectedType === "monthly investment") {
         setSelectedTerm("long");
       }
@@ -197,6 +216,23 @@ const AddRecordDrawer = ({
           </Form.Item>
         )}
 
+        {/* Custom Name Input if 'Others' is selected */}
+        {nameValue === "Others" && (
+          <Form.Item
+            label={
+              <span className="text-[#707175] font-medium">Specify Name</span>
+            }
+            name="customName"
+            rules={[{ required: true, message: "Please specify the name" }]}
+          >
+            <Input
+              size="large"
+              placeholder="e.g., Crypto, Bonds"
+              className="rounded-lg! h-12!"
+            />
+          </Form.Item>
+        )}
+
         <Form.Item
           label={
             <span className="text-[#707175] font-medium">Monetary Value</span>
@@ -232,7 +268,7 @@ const AddRecordDrawer = ({
           </Form.Item>
         )}
 
-        {/* TERM SECTION */}
+        {/* TERM SECTION (Appears for Investments/Assets) */}
         {isInvestmentCategory && (
           <div className="animate-fade-in space-y-4">
             <div className="pt-2 border-t border-gray-100">

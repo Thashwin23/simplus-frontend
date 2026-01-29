@@ -44,6 +44,8 @@ const NetworthCalculator = () => {
   const [ListId, setListId] = useState("");
   const [isSticky, setIsSticky] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
+
+  const [tax, setTax] = useState(0);
   //   const [filteredValues, setFilteredValues] = useState([]);
   // const [totalValue, setTotalValue] = useState(0);
 
@@ -58,7 +60,8 @@ const NetworthCalculator = () => {
 
     try {
       const response = await clientApi.get("/financial-profile");
-      const enrichedProfile = prepareProfileData(response.data);
+      setTax(response?.data?.applicable_tax_rate);
+      const enrichedProfile = prepareProfileData(response?.data?.profile);
 
       setProfileData(enrichedProfile);
     } catch (error) {
@@ -569,6 +572,8 @@ const NetworthCalculator = () => {
         placement={isDesktop ? "right" : "bottom"}
         isDesktop={isDesktop}
         selectedType={selectedType}
+        financialData={profileData}
+        tax={tax}
         fetchFinancialData={fetchFinancialData}
       />
       <EditRecordDrawer

@@ -18,7 +18,7 @@ const AddIncomeModal = ({ open, onClose, fetchFinancialData }) => {
 
     try {
       // Adjust the endpoint to match your actual backend route
-      await clientApi.put("/financial-profile/", payload);
+      await clientApi.put("/financial-profile/tax", payload);
       form.resetFields();
       setTaxRegime("new");
       if (fetchFinancialData) fetchFinancialData();
