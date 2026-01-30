@@ -26,17 +26,21 @@ export default function EditRecordDrawer({
   isDesktop,
   finProfileValues,
   fetchFinancialData,
+  tax, // Received from parent (user's backend tax profile)
 }) {
   const [form] = Form.useForm();
   const [isLoading, setIsLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("asset");
   const [delLoading, setDelLoading] = useState(false);
 
-  // --- TAX STATE ---
-  const [taxRegime, setTaxRegime] = useState("new");
+  // Term State: 'long' or 'short'
+  const [selectedTerm, setSelectedTerm] = useState("long");
 
-  // Watch form value for tax calculation
+  // Watch form values
+  const nameValue = Form.useWatch("name", form);
+  const customNameValue = Form.useWatch("customName", form);
   const amountValue = Form.useWatch("value", form);
+  const xirrValue = Form.useWatch("xirr", form);
 
   // Find editing item
   const itemToEdit = useMemo(() => {
@@ -44,80 +48,85 @@ export default function EditRecordDrawer({
     return finProfileValues.find((item) => item._id === editItemId) || null;
   }, [editItemId, finProfileValues]);
 
-  // Pre-fill form
+  // ---------------------------------------------------------
+  // VALIDATION LOGIC
+  // ---------------------------------------------------------
+  const isInvestmentCategory =
+    selectedCategory === "asset" || selectedCategory === "monthly investment";
+
+  const isNameValid = nameValue === "Others" ? !!customNameValue : !!nameValue;
+
+  const isFormValid = isInvestmentCategory
+    ? isNameValid && !!amountValue && !!selectedCategory && !!xirrValue
+    : !!nameValue && !!amountValue && !!selectedCategory;
+
+  // ---------------------------------------------------------
+  // PRE-FILL LOGIC
+  // ---------------------------------------------------------
   useEffect(() => {
-    if (itemToEdit) {
+    if (itemToEdit && open) {
+      // Pre-fill Form Fields
       form.setFieldsValue({
-        name: itemToEdit.name,
-        value: itemToEdit.value,
         category: itemToEdit.type,
-        // Pre-fill existing tax/inflation/xirr values if available
-        taxation: itemToEdit.taxation,
-        inflation: itemToEdit.inflation,
-        xirr: itemToEdit.xirr, // Pre-fill XIRR
+        name: itemToEdit.name, // Note: If specific logic needed for "Others", might need parsing
+        value: itemToEdit.value,
+        xirr: itemToEdit.xirr,
       });
+
+      // Set Local State
       setSelectedCategory(itemToEdit.type);
 
-      if (itemToEdit.type === "asset") {
-        setTaxRegime(itemToEdit.taxRegime || "new");
+      // Pre-fill Term (Default to 'long' if missing)
+      if (
+        itemToEdit.type === "asset" ||
+        itemToEdit.type === "monthly investment"
+      ) {
+        setSelectedTerm(itemToEdit.term || "long");
       }
-    } else {
+    } else if (!open) {
+      // Reset when closed
       form.resetFields();
-      setTaxRegime("new");
+      setSelectedTerm("long");
     }
   }, [itemToEdit, form, open]);
 
-  // --- TAX & INFLATION CALCULATION LOGIC ---
-  useEffect(() => {
-    // Only calculate for Assets
-    if (selectedCategory !== "asset") return;
-
-    const value = parseFloat(amountValue) || 0;
-    let calcTaxRate = 0;
-
-    // Inflation is constant 7% regardless of regime
-    const calcInflationRate = 7;
-
-    if (taxRegime === "new") {
-      // --- NEW REGIME SLABS (FY 2025-26) ---
-      if (value <= 400000) calcTaxRate = 0;
-      else if (value <= 800000) calcTaxRate = 5;
-      else if (value <= 1200000) calcTaxRate = 10;
-      else if (value <= 1600000) calcTaxRate = 15;
-      else if (value <= 2000000) calcTaxRate = 20;
-      else if (value <= 2400000) calcTaxRate = 25;
-      else calcTaxRate = 30;
-    } else {
-      // --- OLD REGIME SLABS ---
-      if (value <= 250000) calcTaxRate = 0;
-      else if (value <= 500000) calcTaxRate = 5;
-      else if (value <= 1000000) calcTaxRate = 20;
-      else calcTaxRate = 30;
-    }
-
-    // Update the inputs
-    // Note: Since this is an Edit form, this logic runs when Amount or Regime changes.
-    // Use care if you want to preserve manually overwritten values.
-    form.setFieldsValue({
-      taxation: calcTaxRate,
-      inflation: calcInflationRate,
-    });
-  }, [amountValue, taxRegime, selectedCategory, form]);
-
+  // ---------------------------------------------------------
+  // UPDATE LOGIC
+  // ---------------------------------------------------------
   const handleUpdateRecord = async (values) => {
     if (!editItemId) return;
     setIsLoading(true);
 
-    // Updated payload to include taxation, inflation, and xirr
+    const finalName =
+      values.name === "Others" ? values.customName : values.name;
+
+    // --- TAX CALCULATION LOGIC (Same as Add Drawer) ---
+    let calculatedTaxation = null;
+
+    if (isInvestmentCategory) {
+      const lowerName = finalName?.toLowerCase() || "";
+
+      // 1. Mutual Funds & Gold -> Fixed 12.5%
+      if (lowerName.includes("mutual fund") || lowerName.includes("gold")) {
+        calculatedTaxation = 12.5;
+      }
+      // 2. Stocks & Everything else -> Use tax from backend data
+      else {
+        calculatedTaxation = tax;
+      }
+    }
+
     const payload = {
       type: selectedCategory,
-      name: values.name,
+      name: finalName,
       value: values.value,
-      ...(selectedCategory === "asset" && {
-        taxRegime: taxRegime,
-        taxation: values.taxation,
-        inflation: values.inflation,
-        xirr: values.xirr, // Send XIRR to API
+      // Investment specific fields
+      ...(isInvestmentCategory && {
+        assetType: values.assetType, // Preserved if existing
+        term: selectedTerm,
+        inflation: 7, // Hardcoded constant
+        taxation: calculatedTaxation,
+        xirr: values.xirr,
       }),
     };
 
@@ -211,7 +220,7 @@ export default function EditRecordDrawer({
             </Form.Item>
 
             {/* --- CONDITIONAL NAME INPUT --- */}
-            {selectedCategory === "asset" ? (
+            {isInvestmentCategory ? (
               <Form.Item
                 label={<span className="text-[#707175] font-medium">Name</span>}
                 name="name"
@@ -221,7 +230,11 @@ export default function EditRecordDrawer({
               >
                 <AutoComplete
                   size="large"
-                  placeholder="Select or type Asset Name"
+                  placeholder={
+                    selectedCategory === "asset"
+                      ? "Select or type Asset Name"
+                      : "Select or type Investment Name"
+                  }
                   allowClear
                   className="rounded-lg! h-12! [&>.ant-select-selector]:rounded-lg! [&>.ant-select-selector]:h-12! [&>.ant-select-selector]:items-center"
                   filterOption={(inputValue, option) =>
@@ -255,6 +268,25 @@ export default function EditRecordDrawer({
               </Form.Item>
             )}
 
+            {/* Custom Name Input if 'Others' is selected */}
+            {nameValue === "Others" && (
+              <Form.Item
+                label={
+                  <span className="text-[#707175] font-medium">
+                    Specify Name
+                  </span>
+                }
+                name="customName"
+                rules={[{ required: true, message: "Please specify the name" }]}
+              >
+                <Input
+                  size="large"
+                  placeholder="e.g., Crypto, Bonds"
+                  className="rounded-lg! h-12!"
+                />
+              </Form.Item>
+            )}
+
             <Form.Item
               label={
                 <span className="text-[#707175] font-medium">
@@ -274,111 +306,64 @@ export default function EditRecordDrawer({
               />
             </Form.Item>
 
-            {/* --- ASSET SPECIFIC: TAX, INFLATION & XIRR --- */}
-            {selectedCategory === "asset" && (
+            {/* --- XIRR INPUT (Investments Only) --- */}
+            {isInvestmentCategory && (
+              <Form.Item
+                label={
+                  <span className="text-[#707175] font-medium">XIRR (%)</span>
+                }
+                name="xirr"
+                rules={[{ required: true, message: "Please enter XIRR" }]}
+              >
+                <InputNumber
+                  type="number"
+                  size="large"
+                  placeholder="e.g. 12"
+                  style={{ width: "100%" }}
+                  className="rounded-lg! h-12!"
+                  suffix="%"
+                />
+              </Form.Item>
+            )}
+
+            {/* --- TERM SECTION (Investments Only) --- */}
+            {isInvestmentCategory && (
               <div className="pt-2 border-t border-gray-100 animate-fade-in mb-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-[#32323E] font-semibold text-base">
-                    Asset Details
+                    Investment Term
                   </h3>
                 </div>
 
-                {/* Tax Regime Selector */}
+                {/* Term Toggle */}
                 <div className="mb-4">
                   <span className="text-[#707175] font-medium block mb-2">
-                    Select Tax Regime
+                    Select Term
                   </span>
                   <div className="bg-gray-100 p-1 rounded-xl flex gap-1 h-12">
                     <button
                       type="button"
-                      onClick={() => setTaxRegime("old")}
+                      onClick={() => setSelectedTerm("long")}
                       className={`flex-1 rounded-lg text-sm font-medium transition-all duration-200 ${
-                        taxRegime === "old"
+                        selectedTerm === "long"
                           ? "bg-[#1e293b] text-white shadow-sm"
                           : "text-gray-500 hover:bg-gray-200"
                       }`}
                     >
-                      Old Regime
+                      Long Term
                     </button>
                     <button
                       type="button"
-                      onClick={() => setTaxRegime("new")}
+                      onClick={() => setSelectedTerm("short")}
                       className={`flex-1 rounded-lg text-sm font-medium transition-all duration-200 ${
-                        taxRegime === "new"
+                        selectedTerm === "short"
                           ? "bg-[#1e293b] text-white shadow-sm"
                           : "text-gray-500 hover:bg-gray-200"
                       }`}
                     >
-                      New Regime
+                      Short Term
                     </button>
                   </div>
-                  <p className="text-xs text-gray-400 mt-2 ml-1">
-                    {taxRegime === "new"
-                      ? "Based on FY 25-26: 0-4L (Nil), 4-8L (5%)..."
-                      : "Based on Old Slabs: 0-2.5L (Nil), 2.5-5L (5%)..."}
-                  </p>
-                </div>
-
-                {/* DYNAMIC INPUTS: TAXATION, INFLATION, XIRR */}
-                <div className="grid grid-cols-2 gap-4">
-                  <Form.Item
-                    label={
-                      <span className="text-[#707175] font-medium">
-                        Tax Rate (%)
-                      </span>
-                    }
-                    name="taxation"
-                    rules={[{ required: true, message: "Required" }]}
-                  >
-                    <InputNumber
-                      readOnly
-                      size="large"
-                      placeholder="0"
-                      style={{ width: "100%" }}
-                      className="rounded-lg! h-12!"
-                      suffix="%"
-                    />
-                  </Form.Item>
-
-                  <Form.Item
-                    label={
-                      <span className="text-[#707175] font-medium">
-                        Inflation (%)
-                      </span>
-                    }
-                    name="inflation"
-                    rules={[{ required: true, message: "Required" }]}
-                  >
-                    <InputNumber
-                      readOnly
-                      size="large"
-                      placeholder="7"
-                      style={{ width: "100%" }}
-                      className="rounded-lg! h-12!"
-                      suffix="%"
-                    />
-                  </Form.Item>
-
-                  {/* New XIRR Input */}
-                  <Form.Item
-                    label={
-                      <span className="text-[#707175] font-medium">
-                        XIRR (%)
-                      </span>
-                    }
-                    name="xirr"
-                    className="col-span-2" // Spans full width
-                    rules={[{ required: true, message: "Please enter XIRR" }]}
-                  >
-                    <InputNumber
-                      type="number"
-                      size="large"
-                      placeholder="e.g. 12"
-                      style={{ width: "100%" }}
-                      className="rounded-lg! h-12!"
-                      suffix="%"
-                    />
-                  </Form.Item>
                 </div>
               </div>
             )}
@@ -390,7 +375,11 @@ export default function EditRecordDrawer({
                 size="large"
                 block
                 loading={isLoading}
-                className="bg-[#324cea]! transition-all duration-200 rounded-xl! h-12!"
+                disabled={!isFormValid}
+                className={`
+                  transition-all duration-200 rounded-xl! h-12!
+                  ${isFormValid ? "bg-[#324cea]!" : "bg-gray-300"}
+                `}
               >
                 {getButtonText(selectedCategory)}
               </Button>
