@@ -1,13 +1,6 @@
 "use client";
-import {
-  ArrowRight2,
-  CalendarTick,
-  CardCoin,
-  DollarCircle,
-  MoneyRecive,
-  MoneySend,
-  StatusUp,
-} from "iconsax-react";
+import { ArrowRight2, CalendarTick, CardCoin, StatusUp } from "iconsax-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 
 const QuickLinks = () => {
@@ -19,7 +12,7 @@ const QuickLinks = () => {
       description:
         "Check your financial Networth; what you own minus what you owe.",
       href: "/dashboard/calculator?type=net-worth",
-      icon: <DollarCircle size={88} color="#07BC55" variant="Linear" />,
+      icon: "/assets/dollar-circle.svg",
     },
     {
       title: "Monthly cashflow",
@@ -32,7 +25,7 @@ const QuickLinks = () => {
       title: "Monthly expense ratio",
       description: "See the percentage of income spent on all expenses.",
       href: "/dashboard/calculator?type=monthly-expense-ratio",
-      icon: <MoneySend size={88} color="#E77131" variant="Linear" />,
+      icon: "/assets/money-send.svg",
     },
     {
       title: "Monthly Loans EMI Ratio",
@@ -46,7 +39,7 @@ const QuickLinks = () => {
       description:
         "Track the percentage of your monthly income that goes into savings.",
       href: "/dashboard/calculator?type=monthly-savings-ratio",
-      icon: <MoneyRecive size={88} color="#02BA5D" variant="Linear" />,
+      icon: "/assets/money-recive.svg",
     },
     {
       title: "Monthly Investments Ratio",
@@ -80,8 +73,12 @@ const QuickLinks = () => {
           </p>
 
           {/* LARGE ICON (BOTTOM-RIGHT) */}
-          <div className="absolute -bottom-2 -right-2 opacity-90 ">
-            {link.icon}
+          <div className="absolute -bottom-2 -right-2 opacity-90">
+            {typeof link.icon === "string" ? (
+              <Image src={link.icon} alt={link.title} width={92} height={92} />
+            ) : (
+              link.icon
+            )}
           </div>
         </div>
       ))}

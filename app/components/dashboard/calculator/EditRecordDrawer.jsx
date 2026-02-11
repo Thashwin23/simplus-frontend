@@ -1,21 +1,21 @@
 "use client";
-import React, { useState, useEffect, useMemo } from "react";
 import {
+  AutoComplete,
   Button,
-  message,
   Drawer,
   Form,
   Input,
   InputNumber,
-  Spin,
+  message,
   Popconfirm,
-  AutoComplete,
+  Spin,
 } from "antd";
+import { useEffect, useMemo, useState } from "react";
 
-import { CloseCircle, Trash } from "iconsax-react";
 import clientApi from "@/app/helpers/ClientApi";
-import getButtonText from "@/app/helpers/getButtonText";
 import { handleApiError } from "@/app/helpers/ErrorHandling";
+import getButtonText from "@/app/helpers/getButtonText";
+import { CloseCircle, Trash } from "iconsax-react";
 import GlobalTabs from "./TabOptions";
 
 export default function EditRecordDrawer({
@@ -32,9 +32,6 @@ export default function EditRecordDrawer({
   const [isLoading, setIsLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("asset");
   const [delLoading, setDelLoading] = useState(false);
-
-  // Term State: 'long' or 'short'
-  const [selectedTerm, setSelectedTerm] = useState("long");
 
   // Watch form values
   const nameValue = Form.useWatch("name", form);
@@ -123,7 +120,7 @@ export default function EditRecordDrawer({
       // Investment specific fields
       ...(isInvestmentCategory && {
         assetType: values.assetType, // Preserved if existing
-        term: selectedTerm,
+
         inflation: 7, // Hardcoded constant
         taxation: calculatedTaxation,
         xirr: values.xirr,
@@ -327,48 +324,8 @@ export default function EditRecordDrawer({
             )}
 
             {/* --- TERM SECTION (Investments Only) --- */}
-            {isInvestmentCategory && (
-              <div className="pt-2 border-t border-gray-100 animate-fade-in mb-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[#32323E] font-semibold text-base">
-                    Investment Term
-                  </h3>
-                </div>
 
-                {/* Term Toggle */}
-                <div className="mb-4">
-                  <span className="text-[#707175] font-medium block mb-2">
-                    Select Term
-                  </span>
-                  <div className="bg-gray-100 p-1 rounded-xl flex gap-1 h-12">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTerm("long")}
-                      className={`flex-1 rounded-lg text-sm font-medium transition-all duration-200 ${
-                        selectedTerm === "long"
-                          ? "bg-[#1e293b] text-white shadow-sm"
-                          : "text-gray-500 hover:bg-gray-200"
-                      }`}
-                    >
-                      Long Term
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTerm("short")}
-                      className={`flex-1 rounded-lg text-sm font-medium transition-all duration-200 ${
-                        selectedTerm === "short"
-                          ? "bg-[#1e293b] text-white shadow-sm"
-                          : "text-gray-500 hover:bg-gray-200"
-                      }`}
-                    >
-                      Short Term
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <Form.Item className={isDesktop ? "mt-10!" : "mt-8!"}>
+            <Form.Item className={isDesktop ? "mt-30!" : "mt-8!"}>
               <Button
                 type="primary"
                 htmlType="submit"
