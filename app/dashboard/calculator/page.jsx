@@ -220,7 +220,34 @@ const NetworthCalculator = () => {
       title: "Taxation",
       dataIndex: "taxation",
       key: "taxation",
-      render: (val) => `${val}%`,
+      render: (val, record) => {
+        const xirr = record?.xirr;
+
+        // If taxation missing → show link
+        if (val == null) {
+          return (
+            <a
+              href="/dashboard/home"
+              className="text-blue-600 underline text-sm  cursor-pointer"
+            >
+              Add Annual Income
+            </a>
+          );
+        }
+
+        if (xirr == null) {
+          return "--";
+        }
+
+        const taxValue = xirr * (val / 100);
+
+        return (
+          <div>
+            <div className="font-medium">{taxValue.toFixed(2)}%</div>
+            <div className="text-gray-500 text-xs">({val}% of XIRR)</div>
+          </div>
+        );
+      },
     },
     {
       title: "Inflation",
@@ -247,42 +274,37 @@ const NetworthCalculator = () => {
           );
         }
 
-        const afterTax = xirr * (1 - tax / 100);
-        const real = ((1 + afterTax / 100) / (1 + inflation / 100) - 1) * 100;
+        const taxValue = xirr * (tax / 100);
+        const real = xirr - taxValue - inflation;
         const realValue = real.toFixed(2);
 
         let color = "red";
         let label = "Danger Zone";
 
-        if (real > 2) {
+        if (real > 0) {
           color = "green";
           label = "Safe Zone";
-        } else if (real > 0 && real <= 2) {
-          color = "gold";
-          label = "Low Growth";
         }
 
         return (
-          <>
-            <div className="flex items-center justify center gap-3">
-              <div style={{ fontWeight: 600, color: color }}>{realValue}%</div>
-              <Tag
-                color={color}
-                style={{
-                  borderRadius: "9999px",
-                  padding: "0 10px",
-                  fontWeight: 500,
-                }}
-              >
-                {label}
-              </Tag>
-            </div>
-          </>
+          <div className="flex items-center gap-3">
+            <div style={{ fontWeight: 600, color }}>{realValue}%</div>
+            <Tag
+              color={color}
+              style={{
+                borderRadius: "9999px",
+                padding: "0 10px",
+                fontWeight: 500,
+              }}
+            >
+              {label}
+            </Tag>
+          </div>
         );
       },
     },
     {
-      title: "Action",
+      title: "Edit",
       key: "action",
       render: (_, record) => (
         <Button

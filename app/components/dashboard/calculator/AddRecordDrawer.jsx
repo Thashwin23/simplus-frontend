@@ -1,7 +1,7 @@
 "use client";
 import clientApi from "@/app/helpers/ClientApi";
 import { handleApiError } from "@/app/helpers/ErrorHandling";
-import { Button, Drawer, Form, Input, InputNumber, AutoComplete } from "antd";
+import { AutoComplete, Button, Drawer, Form, Input, InputNumber } from "antd";
 import { CloseCircle } from "iconsax-react";
 import { useEffect, useState } from "react";
 import GlobalTabs from "./TabOptions";
@@ -91,7 +91,6 @@ const AddRecordDrawer = ({
       // Investment specific fields
       ...(isInvestmentCategory && {
         assetType: values.assetType,
-        term: selectedTerm, // 'long' or 'short'
         inflation: 7, // Hardcoded constant
         taxation: calculatedTaxation, // 12.5 (Number) OR "new"/"old" (String)
         xirr: values.xirr,
@@ -268,51 +267,7 @@ const AddRecordDrawer = ({
           </Form.Item>
         )}
 
-        {/* TERM SECTION (Appears for Investments/Assets) */}
-        {isInvestmentCategory && (
-          <div className="animate-fade-in space-y-4">
-            <div className="pt-2 border-t border-gray-100">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-[#32323E] font-semibold text-base">
-                  Investment Term
-                </h3>
-              </div>
-
-              {/* Term Toggle */}
-              <div className="mb-4">
-                <span className="text-[#707175] font-medium block mb-2">
-                  Select Term
-                </span>
-                <div className="bg-gray-100 p-1 rounded-xl flex gap-1 h-12">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTerm("long")}
-                    className={`flex-1 rounded-lg text-sm font-medium transition-all duration-200 ${
-                      selectedTerm === "long"
-                        ? "bg-[#1e293b] text-white shadow-sm"
-                        : "text-gray-500 hover:bg-gray-200"
-                    }`}
-                  >
-                    Long Term
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTerm("short")}
-                    className={`flex-1 rounded-lg text-sm font-medium transition-all duration-200 ${
-                      selectedTerm === "short"
-                        ? "bg-[#1e293b] text-white shadow-sm"
-                        : "text-gray-500 hover:bg-gray-200"
-                    }`}
-                  >
-                    Short Term
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <Form.Item className={isDesktop ? "mt-10!" : "mt-8!"}>
+        <Form.Item className={isDesktop ? "mt-30!" : "mt-8!"}>
           <Button
             type="primary"
             htmlType="submit"
