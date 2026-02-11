@@ -72,18 +72,9 @@ export default function EditRecordDrawer({
 
       // Set Local State
       setSelectedCategory(itemToEdit.type);
-
-      // Pre-fill Term (Default to 'long' if missing)
-      if (
-        itemToEdit.type === "asset" ||
-        itemToEdit.type === "monthly investment"
-      ) {
-        setSelectedTerm(itemToEdit.term || "long");
-      }
     } else if (!open) {
       // Reset when closed
       form.resetFields();
-      setSelectedTerm("long");
     }
   }, [itemToEdit, form, open]);
 

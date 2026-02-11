@@ -228,9 +228,10 @@ const NetworthCalculator = () => {
           return (
             <a
               href="/dashboard/home"
-              className="text-blue-600 underline text-sm  cursor-pointer"
+              className="text-blue-600 text-sm cursor-pointer"
+              style={{ textDecoration: "underline" }}
             >
-              Add Annual Income
+              Calculate Tax
             </a>
           );
         }

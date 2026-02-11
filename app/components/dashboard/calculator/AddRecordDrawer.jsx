@@ -38,9 +38,6 @@ const AddRecordDrawer = ({
     selectedType || "asset",
   );
 
-  // Term State: 'long' or 'short'
-  const [selectedTerm, setSelectedTerm] = useState("long");
-
   // Watch form values
   const nameValue = Form.useWatch("name", form);
   const customNameValue = Form.useWatch("customName", form);
@@ -113,7 +110,7 @@ const AddRecordDrawer = ({
   const handleClose = () => {
     form.resetFields();
     setSelectedCategory("asset");
-    setSelectedTerm("long");
+
     onClose();
   };
 
@@ -121,9 +118,6 @@ const AddRecordDrawer = ({
     if (open) {
       form.setFieldsValue({ category: selectedType || "asset" });
       setSelectedCategory(selectedType || "asset");
-      if (selectedType === "asset" || selectedType === "monthly investment") {
-        setSelectedTerm("long");
-      }
     }
   }, [open, selectedType, form]);
 
