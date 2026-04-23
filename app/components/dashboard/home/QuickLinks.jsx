@@ -15,7 +15,7 @@ const QuickLinks = () => {
       icon: "/assets/dollar-circle.svg",
     },
     {
-      title: "Monthly cashflow",
+      title: "Monthly Cashflow",
       description:
         "Calculate your net monthly cashflow (inflows minus outflows).",
       href: "/dashboard/calculator?type=monthly-cash-flow",

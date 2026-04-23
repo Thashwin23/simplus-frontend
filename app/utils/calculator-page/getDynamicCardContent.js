@@ -1,7 +1,6 @@
 import formatCurrency from "./formatCurrency";
 
 const getDynamicCardContent = (profileData, urlQueryType) => {
-
   // ===============================
   // DISPLAY-ONLY FORMATTERS (NEW)
   // ===============================
@@ -38,9 +37,9 @@ const getDynamicCardContent = (profileData, urlQueryType) => {
     return {
       label: "Your Networth",
       value: 0,
-      description: "Total current Assets - Total current Liabilities",
+      description: "Total Current Assets - Total Current Liabilities",
       formulaValues: formatFormulaINR(
-        `${profileData?.totalAssets} - ${profileData?.totalLiabilities}`
+        `${profileData?.totalAssets} - ${profileData?.totalLiabilities}`,
       ),
       type: "currency",
       status: null,
@@ -69,7 +68,6 @@ const getDynamicCardContent = (profileData, urlQueryType) => {
   // ===============================
 
   switch (urlQueryType) {
-
     case "net-worth": {
       const netWorth = val("netWorth");
       const isNwDanger = netWorth <= 0;
@@ -77,17 +75,17 @@ const getDynamicCardContent = (profileData, urlQueryType) => {
       return {
         label: "Your Networth",
         value: netWorth,
-        description: "Total current Assets - Total current Liabilities",
+        description: "Total Current Assets - Total Current Liabilities",
         formulaValues: formatFormulaINR(
-          `${profileData?.totalAssets} - ${profileData?.totalLiabilities}`
+          `${profileData?.totalAssets} - ${profileData?.totalLiabilities}`,
         ),
         type: "currency",
         status: isNwDanger ? { label: "Danger zone", color: "#FF3B30" } : null,
         actionText: isNwDanger
           ? `Either increase your Current Assets AT LEAST by ${formatDiff(
-              netWorth
+              netWorth,
             )} or decrease your Current Liabilities AT LEAST by ${formatDiff(
-              netWorth
+              netWorth,
             )} to enter Safe Zone`
           : null,
       };
@@ -103,15 +101,15 @@ const getDynamicCardContent = (profileData, urlQueryType) => {
         description:
           "Total Monthly Income - Total Monthly Expenses - Monthly Investment Outflow",
         formulaValues: formatFormulaINR(
-          `${profileData?.totalMonthlyIncome} - ${profileData?.totalMonthlyExpenses} - ${profileData?.totalMonthlyInvestment}`
+          `${profileData?.totalMonthlyIncome} - ${profileData?.totalMonthlyExpenses} - ${profileData?.totalMonthlyInvestment}`,
         ),
         type: "currency",
         status: isCfDanger ? { label: "Danger zone", color: "#FF3B30" } : null,
         actionText: isCfDanger
           ? `Either increase your Monthly Income AT LEAST by ${formatDiff(
-              cashFlow
+              cashFlow,
             )} or decrease your Monthly Expenses AT LEAST by ${formatDiff(
-              cashFlow
+              cashFlow,
             )} amount to be in Safe Zone`
           : null,
       };
@@ -126,7 +124,7 @@ const getDynamicCardContent = (profileData, urlQueryType) => {
         value: expRatio,
         description: "Total Monthly Expenses / Total Monthly Net Income * 100",
         formulaValues: formatFormulaINR(
-          `${profileData?.totalMonthlyExpenses} / ${profileData?.totalMonthlyIncome} * 100`
+          `${profileData?.totalMonthlyExpenses} / ${profileData?.totalMonthlyIncome} * 100`,
         ),
         type: "ratio",
         status: isExpDanger ? { label: "Danger zone", color: "#FF3B30" } : null,
@@ -143,7 +141,7 @@ const getDynamicCardContent = (profileData, urlQueryType) => {
         value: emiRatio,
         description: "Total Loans Monthly EMI / Total Monthly Net Income * 100",
         formulaValues: formatFormulaINR(
-          `${profileData?.totalMonthlyEMI} / ${profileData?.totalMonthlyIncome} * 100`
+          `${profileData?.totalMonthlyEMI} / ${profileData?.totalMonthlyIncome} * 100`,
         ),
         type: "ratio",
         status: isEmiDanger ? { label: "Danger zone", color: "#FF3B30" } : null,
@@ -160,7 +158,7 @@ const getDynamicCardContent = (profileData, urlQueryType) => {
         value: savRatio,
         description: "Total Monthly Savings / Total Monthly Net Income * 100",
         formulaValues: formatFormulaINR(
-          `${profileData?.totalMonthlySavings} / ${profileData?.totalMonthlyIncome} * 100`
+          `${profileData?.totalMonthlySavings} / ${profileData?.totalMonthlyIncome} * 100`,
         ),
         type: "ratio",
         status: savStatus,
@@ -178,7 +176,7 @@ const getDynamicCardContent = (profileData, urlQueryType) => {
         description:
           "Total Monthly Investments / Total Monthly Net Income * 100",
         formulaValues: formatFormulaINR(
-          `${profileData?.totalMonthlyInvestment} / ${profileData?.totalMonthlyIncome} * 100`
+          `${profileData?.totalMonthlyInvestment} / ${profileData?.totalMonthlyIncome} * 100`,
         ),
         type: "ratio",
         status: invStatus,
@@ -193,9 +191,9 @@ const getDynamicCardContent = (profileData, urlQueryType) => {
       return {
         label: "Your Networth",
         value: defNetWorth,
-        description: "Total current Assets - Total current Liabilities",
+        description: "Total Current Assets - Total Current Liabilities",
         formulaValues: formatFormulaINR(
-          `${profileData?.totalAssets} - ${profileData?.totalLiabilities}`
+          `${profileData?.totalAssets} - ${profileData?.totalLiabilities}`,
         ),
         type: "currency",
         status: defIsDanger ? { label: "Danger zone", color: "#FF3B30" } : null,
