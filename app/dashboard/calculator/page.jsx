@@ -46,6 +46,7 @@ const NetworthCalculator = () => {
   const [ListId, setListId] = useState("");
   const [isSticky, setIsSticky] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
+  console.log(selectedType, "cccd side");
 
   //   const [filteredValues, setFilteredValues] = useState([]);
   // const [totalValue, setTotalValue] = useState(0);
@@ -77,18 +78,20 @@ const NetworthCalculator = () => {
   }, []);
 
   useEffect(() => {
-    // [GEMINI] This sets the *tab* state
     const typeParam = searchParams.get("type");
-    if (
-      typeParam === "asset" ||
-      typeParam === "liability" ||
-      typeParam === "monthly income" ||
-      typeParam === "monthly investment" ||
-      typeParam === "monthly expense"
-    ) {
-      setSelectedType(typeParam);
+
+    const typeMap = {
+      "net-worth": "asset",
+      "monthly-cash-flow": "monthly income",
+      "monthly-expense-ratio": "monthly expense",
+      "monthly-emi-ratio": "monthly income", // 👈 important
+      "monthly-savings-ratio": "monthly investment", // 👈 important
+      "monthly-investment-ratio": "monthly investment",
+    };
+
+    if (typeMap[typeParam]) {
+      setSelectedType(typeMap[typeParam]);
     } else {
-      // Default to asset for 'net-worth', 'monthly-cash-flow', etc.
       setSelectedType("asset");
     }
   }, [searchParams]);
@@ -151,25 +154,49 @@ const NetworthCalculator = () => {
     [profileData, urlQueryType],
   );
 
-  useEffect(() => {
-    if (!dynamicCardContent?.description) return;
+  // useEffect(() => {
+  //   if (!dynamicCardContent?.description) return;
 
-    const desc = dynamicCardContent.description.toLowerCase();
+  //   const desc = dynamicCardContent.description.toLowerCase();
 
-    const typeMap = [
-      { key: "asset", match: "asset" },
-      { key: "liability", match: "liability" },
-      { key: "monthly income", match: "monthly income" },
-      { key: "monthly expense", match: "monthly expense" },
-      { key: "monthly investment", match: "monthly investment" },
-    ];
+  //   const typeMap = [
+  //     { key: "asset", match: "asset" },
+  //     { key: "liability", match: "liability" },
+  //     { key: "monthly income", match: "monthly income" },
+  //     { key: "monthly expense", match: "monthly expense" },
+  //     { key: "monthly investment", match: "monthly investment" },
+  //   ];
 
-    const matchedType = typeMap.find((t) => desc.includes(t.match))?.key;
+  //   const matchedType = typeMap.find((t) => desc.includes(t.match))?.key;
 
-    if (matchedType && matchedType !== selectedType) {
-      setSelectedType(matchedType);
+  //   if (matchedType && matchedType !== selectedType) {
+  //     setSelectedType(matchedType);
+  //   }
+  // }, [dynamicCardContent?.description]);
+
+  const getTotalLabel = () => {
+    switch (urlQueryType) {
+      case "monthly-emi-ratio":
+        return "Net Monthly Income";
+
+      case "monthly-savings-ratio":
+        return "Total Monthly Investment";
+
+      case "monthly-investment-ratio":
+        return "Total Monthly Investment";
+
+      case "monthly-expense-ratio":
+        return "Total Monthly Expense";
+
+      case "monthly-cash-flow":
+        return "Net Monthly Income";
+
+      default:
+        return `Total ${
+          selectedType.charAt(0).toUpperCase() + selectedType.slice(1)
+        } Values`;
     }
-  }, [dynamicCardContent?.description]);
+  };
 
   // Early return for loading state (NOW SAFE)
   if (isLoading) {
@@ -502,11 +529,7 @@ const NetworthCalculator = () => {
           {hasData && filteredValues.length > 0 && (
             <div className="bg-white rounded-2xl p-4 mb-4 flex justify-between items-center">
               <div className="flex items-center gap-3">
-                <p className="text-md  text-gray-500">
-                  Total{" "}
-                  {selectedType.charAt(0).toUpperCase() + selectedType.slice(1)}{" "}
-                  Values :
-                </p>
+                <p className="text-md text-gray-500">{getTotalLabel()} :</p>
                 <p className="text-xl font-bold text-black">
                   {formatCurrency(totalValue)}
                 </p>
